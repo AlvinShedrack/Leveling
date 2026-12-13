@@ -5,7 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Leveling Pro</title>
     <meta name="theme-color" content="#000000">
-    <link rel="manifest" href='data:application/manifest+json;utf8,{"name":"Leveling Pro","short_name":"Leveling","start_url":".","display":"standalone","background_color":"#000000","theme_color":"#000000"}'>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Leveling">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <style>
         :root {
             --bg-top: #000000;
@@ -551,8 +556,8 @@
             transform: scale(0.98);
         }
     </style>
-    <!-- Excel export library -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Local Excel export library: also cached for offline use -->
+    <script src="xlsx.full.min.js"></script>
 </head>
 <body>
 
@@ -561,6 +566,9 @@
         <button class="tab-btn" onclick="switchTab('traverse')">Leveling</button>
         <button class="btn-link" onclick="openBMManager()" style="padding: 3px 8px; font-size: 11px;">
                         ⚙️ BMs
+        </button>
+        <button id="install_app_btn" class="btn-link" onclick="installApp()" style="display:none; padding: 3px 8px; font-size: 11px;">
+            ⬇ Install
         </button>
     </div>
 
@@ -1225,6 +1233,36 @@
         renderAllBMDropdowns();
         loadCheckDraft();
         loadTraverseDraft();
+
+        // --- Progressive Web App setup ---
+        let deferredInstallPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', function(event) {
+            event.preventDefault();
+            deferredInstallPrompt = event;
+            document.getElementById('install_app_btn').style.display = 'flex';
+        });
+
+        async function installApp() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            document.getElementById('install_app_btn').style.display = 'none';
+        }
+
+        window.addEventListener('appinstalled', function() {
+            deferredInstallPrompt = null;
+            document.getElementById('install_app_btn').style.display = 'none';
+        });
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('./service-worker.js').catch(function(error) {
+                    console.error('Offline setup failed:', error);
+                });
+            });
+        }
     </script>
 </body>
 </html>
